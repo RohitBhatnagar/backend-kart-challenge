@@ -1,0 +1,59 @@
+services:
+  postgres:
+    container_name: postgres
+    image: postgres:14
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PW}
+      POSTGRES_DB: ${POSTGRES_DB}
+    ports:
+      - "5432:5432"
+    restart: always
+    volumes:
+      - ./pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  migrate:
+    container_name: dbmate
+    image: amacneil/dbmate:latest
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: "postgres://${POSTGRES_USER}:${POSTGRES_PW}@postgres:5432/${POSTGRES_DB}?sslmode=disable"
+    volumes:
+      - ./db/migrations:/db/migrations
+    working_dir: /db
+    entrypoint: >
+      sh -c "
+        echo 'Waiting for Postgres to be ready...' &&
+        until pg_isready -h postgres -U ${POSTGRES_USER} -d ${POSTGRES_DB}; do
+          sleep 2;
+        done &&
+        echo 'Running migrations...' &&
+        dbmate --migrations-dir=/db/migrations up
+      "
+
+  app:
+    build: .
+    container_name: app
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    environment:
+      DB_HOST: postgres
+      DB_USER: ${POSTGRES_USER}
+      DB_PASSWORD: ${POSTGRES_PW}
+      DB_NAME: ${POSTGRES_DB}
+      ADDR: ":8080"
+      JWT_SECRET: "supersecret"
+    ports:
+      - "8086:8080"
+    restart: always
+
+volumes:
+  pgdata:
