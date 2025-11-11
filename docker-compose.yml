@@ -53,6 +53,8 @@ services:
       JWT_SECRET: "supersecret"
     ports:
       - "8086:8080"
+    volumes:
+      - ./data:/usr/src/app/data
     restart: always
 
 volumes:

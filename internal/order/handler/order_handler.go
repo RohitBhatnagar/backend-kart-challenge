@@ -1,9 +1,11 @@
 package order
 
 import (
+	"errors"
 	"net/http"
 	"time"
 
+	orderErr "github.com/backend-kart-challenge/internal/order"
 	"github.com/backend-kart-challenge/internal/order/model"
 	order "github.com/backend-kart-challenge/internal/order/service"
 	"github.com/backend-kart-challenge/pkg/validate"
@@ -28,6 +30,10 @@ func (h *Handler) PlaceOrder(c *gin.Context) {
 		return
 	}
 	if err := h.svc.Place(c, &dto); err != nil {
+		if errors.Is(err, orderErr.ErrFailedToValidateCoupon) || errors.Is(err, orderErr.ErrInValidCoupon) {
+			c.JSON(http.StatusUnprocessableEntity, gin.H{"error": err.Error()})
+			return
+		}
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}

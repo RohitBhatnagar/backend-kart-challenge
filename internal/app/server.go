@@ -1,6 +1,7 @@
 package app
 
 import (
+	"github.com/backend-kart-challenge/internal/coupon"
 	orderHandler "github.com/backend-kart-challenge/internal/order/handler"
 	orderRepo "github.com/backend-kart-challenge/internal/order/repository"
 	orderService "github.com/backend-kart-challenge/internal/order/service"
@@ -15,7 +16,7 @@ import (
 	"gorm.io/gorm"
 )
 
-func SetupServer(cfg *config.Config, db *gorm.DB, log *zap.Logger) *gin.Engine {
+func SetupServer(cfg *config.Config, db *gorm.DB, log *zap.Logger, cv coupon.CouponValidator) *gin.Engine {
 	r := gin.New()
 	r.Use(gin.Logger())
 	r.Use(gin.Recovery())
@@ -26,7 +27,7 @@ func SetupServer(cfg *config.Config, db *gorm.DB, log *zap.Logger) *gin.Engine {
 	productHandler := productHandler.NewHandler(productService)
 
 	orderRepo := orderRepo.NewRepository(db)
-	orderService := orderService.NewService(orderRepo, productRepo)
+	orderService := orderService.NewService(orderRepo, productRepo, cv)
 	orderHandler := orderHandler.NewHandler(orderService)
 
 	// routes
